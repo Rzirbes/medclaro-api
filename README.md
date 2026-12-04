@@ -233,6 +233,49 @@ O projeto seguirá boas práticas de desenvolvimento de software:
 - Testes automatizados.
 - Documentação das decisões arquiteturais.
 
+## Infraestrutura local
+
+A MedClaro utiliza Docker Compose para disponibilizar os serviços necessários ao desenvolvimento.
+
+| Serviço | Tecnologia | Porta local |
+|---|---|---|
+| Banco de dados | PostgreSQL 17 + pgvector | 5434 |
+| Filas de processamento | Redis 7.4 | 6380 |
+
+### Inicialização
+
+Copie o arquivo de variáveis de ambiente:
+
+```bash
+cp .env.example .env
+```
+
+Inicialize os serviços:
+
+```bash
+docker compose up -d
+```
+
+Verifique a disponibilidade dos containers:
+
+```bash
+docker compose ps
+```
+
+### Encerramento
+
+```bash
+docker compose down
+```
+
+Os dados são preservados em volumes Docker nomeados.
+
+O Redis utiliza persistência AOF e política de memória `noeviction`, preparando a infraestrutura para o processamento assíncrono com BullMQ.
+
+A extensão pgvector está disponível na imagem PostgreSQL e será habilitada por meio de uma migration do Prisma.
+
+As credenciais fornecidas são destinadas exclusivamente ao desenvolvimento local.
+
 ## Autor
 
 Desenvolvido por **Rômulo Zirbes**
