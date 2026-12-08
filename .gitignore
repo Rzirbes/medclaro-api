@@ -163,3 +163,4 @@ temp/
 # Operating system
 .DS_Store
 Thumbs.db
+/src/generated/prisma
