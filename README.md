@@ -2,7 +2,7 @@
 
 Plataforma de informações sobre medicamentos baseada em dados públicos oficiais brasileiros, utilizando Retrieval-Augmented Generation (RAG).
 
-**Status do projeto:** Em desenvolvimento — Semana 1: Infraestrutura e ingestão de dados.
+**Status do projeto:** Em desenvolvimento — Semana 1: Fundação da infraestrutura concluída e preparação para modelagem do domínio e ingestão de dados.
 
 ## Sobre o projeto
 
@@ -40,20 +40,22 @@ O MedClaro busca solucionar esse problema centralizando os dados e preservando s
 
 ## Tecnologias
 
-| Camada                   | Tecnologia                      |
-| ------------------------ | ------------------------------- |
-| Backend                  | NestJS, TypeScript              |
-| Banco de dados           | PostgreSQL                      |
-| Busca vetorial           | pgvector                        |
-| ORM                      | Prisma                          |
-| Processamento assíncrono | BullMQ                          |
-| Infraestrutura de filas  | Redis                           |
-| Inteligência artificial  | Google Gemini                   |
-| Documentação da API      | Swagger / OpenAPI               |
-| Testes                   | Jest, Supertest, Testcontainers |
-| Infraestrutura           | Docker, Docker Compose          |
-| CI/CD                    | GitHub Actions                  |
-| Gerenciador de pacotes   | pnpm                            |
+| Camada                   | Tecnologia             | Status       |
+| ------------------------ | ---------------------- | ------------ |
+| Backend                  | NestJS, TypeScript     | Implementado |
+| Banco de dados           | PostgreSQL             | Implementado |
+| Extensão vetorial        | pgvector               | Implementado |
+| ORM                      | Prisma                 | Implementado |
+| Validação de ambiente    | Zod                    | Implementado |
+| Processamento assíncrono | BullMQ                 | Planejado    |
+| Infraestrutura de filas  | Redis                  | Configurado  |
+| Inteligência artificial  | Google Gemini          | Planejado    |
+| Documentação da API      | Swagger / OpenAPI      | Planejado    |
+| Testes                   | Jest, Supertest        | Implementado |
+| Testes com containers    | Testcontainers         | Planejado    |
+| Infraestrutura           | Docker, Docker Compose | Implementado |
+| CI/CD                    | GitHub Actions         | Planejado    |
+| Gerenciador de pacotes   | pnpm                   | Implementado |
 
 ## Arquitetura
 
@@ -110,17 +112,22 @@ Essas informações permitirão identificar a origem dos registros, evitar dupli
 
 ### Semana 1 — Infraestrutura e ingestão de dados
 
-- [ ] Inicialização do projeto NestJS.
-- [ ] Configuração do Docker Compose.
-- [ ] Configuração do PostgreSQL e pgvector.
-- [ ] Configuração do Redis e BullMQ.
+- [x] Inicialização do projeto NestJS.
+- [x] Configuração do Docker Compose.
+- [x] Configuração do PostgreSQL e pgvector.
+- [x] Configuração da infraestrutura Redis.
+- [x] Configuração e validação das variáveis de ambiente com Zod.
+- [x] Configuração do Prisma e migrations.
+- [x] Integração do PrismaService com NestJS.
+- [x] Implementação do endpoint de health check do PostgreSQL.
+- [x] Configuração do ambiente isolado de testes.
+- [x] Testes unitários e de integração da infraestrutura.
+- [ ] Configuração do BullMQ.
 - [ ] Modelagem inicial do domínio.
-- [ ] Configuração do Prisma e migrations.
 - [ ] Implementação da ingestão ANVISA.
 - [ ] Implementação da ingestão CMED.
 - [ ] Implementação de snapshots versionados.
 - [ ] Implementação da busca estruturada básica.
-- [ ] Testes automatizados.
 - [ ] Configuração da integração contínua.
 
 ### Semana 2 — Recuperação de informações e embeddings
@@ -205,7 +212,72 @@ A aplicação também contará com mecanismos de limitação de requisições, v
 
 ## Executando localmente
 
-As instruções de instalação e execução serão adicionadas após a conclusão da configuração inicial da infraestrutura.
+### Pré-requisitos
+
+- Node.js 24.14.0 ou superior, dentro da versão 24.
+- pnpm 10.32.1.
+- Docker.
+- Docker Compose.
+
+### Instalação
+
+```bash
+pnpm install
+cp .env.example .env
+docker compose up -d
+```
+
+Verifique a disponibilidade dos serviços:
+
+```bash
+docker compose ps
+```
+
+### Configuração do banco de dados
+
+Gere o Prisma Client:
+
+```bash
+pnpm exec prisma generate
+```
+
+Aplique as migrations no banco de desenvolvimento:
+
+```bash
+pnpm exec prisma migrate deploy --config prisma7.config.ts
+```
+
+### Inicialização da aplicação
+
+```bash
+pnpm start:dev
+```
+
+Por padrão, a API estará disponível em `http://localhost:3000`.
+
+### Health check
+
+```bash
+curl -i http://localhost:3000/health/db
+```
+
+Quando o banco estiver disponível, a API retornará HTTP 200:
+
+```json
+{
+  "status": "ok",
+  "database": "up"
+}
+```
+
+Quando o health check identificar uma falha na consulta ao banco, retornará HTTP 503:
+
+```json
+{
+  "status": "error",
+  "database": "down"
+}
+```
 
 ## Fora do escopo
 
@@ -237,10 +309,157 @@ O projeto seguirá boas práticas de desenvolvimento de software:
 
 A MedClaro utiliza Docker Compose para disponibilizar os serviços necessários ao desenvolvimento.
 
-| Serviço | Tecnologia | Porta local |
-|---|---|---|
-| Banco de dados | PostgreSQL 17 + pgvector | 5434 |
-| Filas de processamento | Redis 7.4 | 6380 |
+| Serviço                | Tecnologia               | Porta local |
+| ---------------------- | ------------------------ | ----------- |
+| Banco de dados         | PostgreSQL 17 + pgvector | 5434        |
+| Filas de processamento | Redis 7.4                | 6380        |
+
+## Testes automatizados
+
+O MedClaro utiliza Jest e Supertest para testes unitários e de integração.
+
+Os testes de integração utilizam uma instância real do PostgreSQL com pgvector, em um banco separado do ambiente de desenvolvimento.
+
+### Banco de testes
+
+| Configuração | Valor         |
+| ------------ | ------------- |
+| Host         | 127.0.0.1     |
+| Porta        | 5434          |
+| Banco        | medclaro_test |
+| Usuário      | medclaro_test |
+| Schema       | public        |
+
+### Provisionamento inicial
+
+Com os containers em execução, acesse o PostgreSQL utilizando o usuário administrativo local:
+
+```bash
+docker compose exec postgres psql -U medclaro -d postgres
+```
+
+Crie o usuário restrito:
+
+```sql
+CREATE ROLE medclaro_test
+WITH LOGIN
+NOSUPERUSER
+NOCREATEDB
+NOCREATEROLE
+NOREPLICATION
+NOBYPASSRLS;
+```
+
+Defina uma senha utilizando o comando interativo do PostgreSQL:
+
+```sql
+\password medclaro_test
+```
+
+Crie o banco isolado:
+
+```sql
+CREATE DATABASE medclaro_test
+OWNER medclaro_test
+TEMPLATE template0;
+
+REVOKE ALL ON DATABASE medclaro_test FROM PUBLIC;
+```
+
+Restrinja o acesso público aos bancos locais de desenvolvimento e administração:
+
+```sql
+REVOKE CONNECT ON DATABASE medclaro FROM PUBLIC;
+GRANT CONNECT ON DATABASE medclaro TO medclaro;
+
+REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
+```
+
+Essas instruções pressupõem uma instalação local dedicada ao MedClaro. Em ambientes compartilhados, revise as permissões existentes antes de alterá-las.
+
+Conecte-se ao banco de testes como administrador:
+
+```sql
+\c medclaro_test
+```
+
+Instale a extensão pgvector:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+Encerre a sessão:
+
+```sql
+\q
+```
+
+O provisionamento deve ser realizado uma única vez por ambiente. A instalação inicial da extensão exige privilégios administrativos na configuração utilizada pelo projeto.
+
+### Variáveis de ambiente
+
+```bash
+cp .env.test.example .env.test
+chmod 600 .env.test
+```
+
+Configure a senha do usuário de testes no arquivo `.env.test`, utilizando codificação de URL para caracteres especiais quando necessário.
+
+O arquivo contém credenciais locais e não deve ser versionado.
+
+### Migrations de testes
+
+```bash
+pnpm db:test:migrate
+```
+
+O comando carrega exclusivamente o arquivo `.env.test`, valida a URL de conexão e confirma a identidade real do banco e do usuário antes de aplicar as migrations.
+
+Não utilize comandos de reset ou migrations de desenvolvimento para preparar o banco de testes.
+
+### Testes unitários
+
+```bash
+pnpm test --runInBand
+```
+
+### Testes de integração
+
+```bash
+pnpm test:e2e --runInBand --detectOpenHandles
+```
+
+### Proteções do ambiente de testes
+
+- Banco e usuário exclusivos para testes.
+- Usuário sem privilégios de superusuário.
+- Restrições de acesso aos bancos de desenvolvimento e administração.
+- Validação explícita de NODE_ENV.
+- Validação do host, porta, usuário, banco e schema.
+- Verificação da identidade real da conexão.
+- Configuração exclusiva do Prisma para testes.
+- Ausência de fallback para o arquivo `.env` de desenvolvimento.
+- Encerramento das conexões após as suítes.
+
+### Cobertura atual
+
+- Validação das variáveis de ambiente.
+- Proteção contra configurações incorretas de banco.
+- Inicialização da aplicação NestJS.
+- Integração real entre Prisma e PostgreSQL.
+- Health check do banco disponível.
+- Disponibilidade da extensão pgvector.
+- Distância euclidiana.
+- Distância e similaridade de cosseno.
+- Ordenação por proximidade vetorial.
+
+### Limitações atuais
+
+- O cenário HTTP 503 possui cobertura unitária e validação manual, mas ainda não possui teste E2E automatizado com falha real do PostgreSQL.
+- O Redis ainda compartilha a infraestrutura local e deverá ser isolado quando os testes de filas e cache forem implementados.
+- O provisionamento do banco de testes ainda é manual.
+- A integração contínua será configurada em uma etapa posterior.
 
 ### Inicialização
 
@@ -272,7 +491,9 @@ Os dados são preservados em volumes Docker nomeados.
 
 O Redis utiliza persistência AOF e política de memória `noeviction`, preparando a infraestrutura para o processamento assíncrono com BullMQ.
 
-A extensão pgvector está disponível na imagem PostgreSQL e será habilitada por meio de uma migration do Prisma.
+A extensão pgvector está disponível na imagem PostgreSQL e é habilitada por meio de uma migration do Prisma.
+
+No ambiente de testes, a extensão é instalada previamente por um usuário administrativo, permitindo que as migrations sejam executadas por um usuário com privilégios restritos.
 
 As credenciais fornecidas são destinadas exclusivamente ao desenvolvimento local.
 
